@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="穿越覆雪玫瑰花海，在冬日星空下遇见我们的回忆树。">
+  <title>小王子的冬日花园</title>
+  <link rel="stylesheet" href="./garden.css">
+  <script type="importmap">{"imports":{"three":"./roses/three.js"}}</script>
+</head>
+<body>
+  <canvas id="garden" aria-label="三维玫瑰花园与圣诞树"></canvas>
+  <canvas id="sparks" aria-hidden="true"></canvas>
+  <div id="entry">
+    <button id="skip" class="skip" type="button">跳过入场</button>
+    <div class="entry-copy">
+      <h1>穿越玫瑰花海</h1>
+      <p>左右滑动花枝，遇见我们的圣诞树</p>
+      <button id="camera-entry" type="button">用手掌拨开</button>
+    </div>
+  </div>
+  <main id="controls" hidden>
+    <header class="title">
+      <p>A WINTER GARDEN</p>
+      <h1>小王子的冬日花园</h1>
+      <time id="countdown"></time>
+    </header>
+    <nav class="actions" aria-label="花园控制">
+      <button id="camera-toggle" type="button">开启手势</button>
+      <button id="mode" type="button">展开照片</button>
+      <button id="settings" type="button">设置</button>
+    </nav>
+    <div id="album-nav" hidden>
+      <button id="previous" type="button" aria-label="上一张照片">‹</button>
+      <span id="photo-label"></span>
+      <button id="next" type="button" aria-label="下一张照片">›</button>
+    </div>
+    <p id="lock" hidden>照片已锁定 · 下滑解锁</p>
+    <p class="tip">握拳收树 · 张手翻阅 · 相册上滑锁定</p>
+  </main>
+  <aside id="camera-box" aria-label="实时摄像头预览" hidden>
+    <video id="video" playsinline muted></video>
+    <canvas id="camera-sparks" aria-hidden="true"></canvas>
+  </aside>
+  <p id="notice" role="status" hidden></p>
+  <dialog id="preferences">
+    <form method="dialog"><button type="submit" class="close" aria-label="关闭设置">×</button></form>
+    <h2>花园设置</h2>
+    <label>场景旋转 <output id="scene-value"></output><input id="scene-gain" type="range" min="0" max="720" step="10"></label>
+    <label>相册旋转 <output id="album-value"></output><input id="album-gain" type="range" min="0" max="720" step="10"></label>
+    <label>添加照片<input id="photos" type="file" accept="image/*" multiple></label>
+    <button id="clear-photos" type="button" hidden>仅本机相册 · 清空自选照片</button>
+    <label>选用本地音乐<input id="music" type="file" accept="audio/*"></label>
+    <div id="music-controls" hidden>
+      <button id="music-play" type="button">播放</button>
+      <label>音量<input id="volume" type="range" min="0" max="1" step=".01" value=".45"></label>
+    </div>
+    <p class="privacy">选中的照片和音乐只在当前设备使用。</p>
+    <a href="./roses/scanned-models/credits.txt" target="_blank" rel="noopener">玫瑰模型署名</a>
+  </dialog>
+  <script type="module" src="./garden.js"></script>
+</body>
+</html>

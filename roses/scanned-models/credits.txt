@@ -1,0 +1,14 @@
+Rose — alban
+Model: https://sketchfab.com/3d-models/rose-4cc57c2bf76b43b49395e06f84b34538
+CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+
+Papa Meilland Rose — Akiko_NAKAMURA
+Model: https://sketchfab.com/3d-models/papa-meilland-rose-0c214b5d454f4ef5b570786024c65bd2
+CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+
+Garden adaptations: lower-detail mesh variants, night tint and separate snow geometry.
+
+piano rose — heyyodd
+Model: https://sketchfab.com/3d-models/piano-rose-fbf416d0f8d84cc198b0d5779d5e82ae
+CC BY-NC 4.0 — https://creativecommons.org/licenses/by-nc/4.0/
+Adapted for the local test with lower-detail meshes, vertex colors sampled from the material textures, and snow.

@@ -206,7 +206,7 @@ function initialize() {
     $('music-play').textContent='暂停';
     const start=performance.now();
     function fade(now){
-      const amount=Math.min(1,(now-start)/1500);
+      const amount=Math.max(0,Math.min(1,(now-start)/1500));
       audio.volume=Number($('volume').value)*amount;
       if(amount<1&&!audio.paused) fadeFrame=requestAnimationFrame(fade);
     }

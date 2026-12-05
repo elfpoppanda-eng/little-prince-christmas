@@ -1,4 +1,4 @@
-import {createGarden} from './scene.js';
+import {createGarden} from './scene.js?v=tree-particles';
 import {createAlbum} from './album.js';
 import {createCamera} from './camera.js';
 import {classifyHand,handMagic,inspectionMotionMs,tau} from './roses/hand-magic.js';
@@ -9,13 +9,24 @@ const params=new URLSearchParams(location.search);
 const compact=innerWidth<740||params.has('lite');
 const state=handMagic.state;
 const entry=$('entry'),controls=$('controls'),cameraBox=$('camera-box');
+const particleInput=$('tree-particles');
+const particleKey='little-prince-tree-particles';
+particleInput.value=readParticleCount();
 let garden;
 let noticeTimer;
-try { garden=createGarden($('garden'),compact); }
+try { garden=createGarden($('garden'),compact,particleInput.valueAsNumber); }
 catch {
   showNotice('此浏览器无法使用三维渲染。可以用支持 WebGL 2 的浏览器打开。',true);
 }
 if(garden) initialize();
+
+function readParticleCount() {
+  try {
+    const saved=Number(localStorage.getItem(particleKey));
+    if(Number.isInteger(saved)&&saved>=Number(particleInput.min)&&saved<=Number(particleInput.max)) return saved;
+  } catch { /* Use the device preset if storage is unavailable. */ }
+  return compact?9000:12000;
+}
 
 function showNotice(message,persistent=false) {
   clearTimeout(noticeTimer);
@@ -145,6 +156,17 @@ function initialize() {
 
   function syncPhotoButton(){ $('clear-photos').hidden=!album.isCustom;}
   $('settings').onclick=()=>{if(canInteract())photoDialog.showModal();};
+  const particleValue=$('particle-value');
+  function updateParticleValue() {
+    particleValue.value=particleInput.valueAsNumber.toLocaleString('en-US');
+  }
+  updateParticleValue();
+  particleInput.oninput=()=>{
+    const count=particleInput.valueAsNumber;
+    garden.setParticleCount(count);
+    updateParticleValue();
+    try { localStorage.setItem(particleKey,String(count)); } catch { /* Live adjustment still works. */ }
+  };
   for(const channel of ['scene','album']){
     const input=$(channel+'-gain'),output=$(channel+'-value');
     input.value=state.sensitivity[channel];output.value=input.value+'°';
@@ -263,6 +285,7 @@ function initialize() {
     garden.update(dt,state,progress,direction);
     garden.render();
     if(testMode){
+      document.documentElement.dataset.points=String(garden.renderer.info.render.points);
       document.documentElement.dataset.amount=String(state.amount);
       document.documentElement.dataset.album=String(state.album);
       document.documentElement.dataset.direction=String(state.angle);

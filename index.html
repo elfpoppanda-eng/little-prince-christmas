@@ -46,6 +46,7 @@
   <dialog id="preferences">
     <form method="dialog"><button type="submit" class="close" aria-label="关闭设置">×</button></form>
     <h2>花园设置</h2>
+    <label>圣诞树粒子数量 <output id="particle-value" for="tree-particles"></output><input id="tree-particles" aria-label="圣诞树粒子数量" type="range" min="5000" max="13000" step="100"></label>
     <label>场景旋转 <output id="scene-value"></output><input id="scene-gain" type="range" min="0" max="720" step="10"></label>
     <label>相册旋转 <output id="album-value"></output><input id="album-gain" type="range" min="0" max="720" step="10"></label>
     <label>添加照片<input id="photos" type="file" accept="image/*" multiple></label>
@@ -58,6 +59,6 @@
     <p class="privacy">选中的照片和音乐只在当前设备使用。</p>
     <a href="./roses/scanned-models/credits.txt" target="_blank" rel="noopener">玫瑰模型署名</a>
   </dialog>
-  <script type="module" src="./garden.js"></script>
+  <script type="module" src="./garden.js?v=tree-particles"></script>
 </body>
 </html>

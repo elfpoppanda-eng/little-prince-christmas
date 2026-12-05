@@ -7,6 +7,8 @@ const GROUND=-3.8;
 const HEIGHT=12.6;
 const CLEARING=8.4;
 const ease=T.MathUtils.smoothstep;
+const MIN_TREE_PARTICLES=5000;
+const MAX_TREE_PARTICLES=13000;
 
 function randomGenerator(seed) {
   return () => ((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -163,7 +165,7 @@ function createEntrance(scene,compact) {
   };
 }
 
-export function createGarden(canvas,compact) {
+export function createGarden(canvas,compact,particleCount) {
   const renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:!compact,powerPreference:'high-performance'});
   renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.setPixelRatio(Math.min(devicePixelRatio,compact?1.15:1.55));
@@ -187,7 +189,7 @@ export function createGarden(canvas,compact) {
   const star=makeStar();
   const glow=makeStarGlow();
   world.add(star,glow);
-  const tree=makePoints(compact?5300:9700,(random,i)=>{
+  const tree=makePoints(MAX_TREE_PARTICLES,(random,i)=>{
     const y=random()**1.03;
     const a=i%7===0?y*TAU*6:random()*TAU;
     const layers=.89+.11*Math.cos(y*TAU*13);
@@ -196,6 +198,13 @@ export function createGarden(canvas,compact) {
   });
   tree.material.uniforms.scale.value=4.7;
   world.add(tree.object);
+  let activeParticles, treeWasSpread=false;
+  function setParticleCount(count) {
+    activeParticles=T.MathUtils.clamp(Math.round(count),MIN_TREE_PARTICLES,MAX_TREE_PARTICLES);
+    tree.geometry.setDrawRange(0,activeParticles);
+    treeWasSpread=true;
+  }
+  setParticleCount(particleCount);
   const sky=makePoints(compact?880:1700,random=>[(random()-.5)*170,2+random()*65,-35-random()*76]);
   sky.material.uniforms.color.value.set(0xc8dcff);
   sky.material.uniforms.scale.value=5.8;
@@ -238,14 +247,21 @@ export function createGarden(canvas,compact) {
     sky.material.uniforms.time.value=elapsed;
     snowfall.material.uniforms.time.value=elapsed;
     snowfall.material.uniforms.opacity.value=ease(progress,.72,1)*.82;
-    const p=tree.positions,q=tree.locations;
-    for(let i=0;i<p.length;i+=3){
-      const phase=i*.132+elapsed*.28;
-      p[i]=q[i]+Math.cos(phase)*state.amount*(4+12*(.5+.5*Math.sin(i*5.23)));
-      p[i+1]=q[i+1]+Math.sin(phase*1.41)*state.amount*5;
-      p[i+2]=q[i+2]+Math.sin(phase)*state.amount*9;
+    if(state.amount>0||treeWasSpread){
+      const p=tree.positions,q=tree.locations;
+      const limit=activeParticles*3;
+      if(state.amount===0) p.set(q.subarray(0,limit));
+      else for(let i=0;i<limit;i+=3){
+        const phase=i*.132+elapsed*.28;
+        p[i]=q[i]+Math.cos(phase)*state.amount*(4+12*(.5+.5*Math.sin(i*5.23)));
+        p[i+1]=q[i+1]+Math.sin(phase*1.41)*state.amount*5;
+        p[i+2]=q[i+2]+Math.sin(phase)*state.amount*9;
+      }
+      const position=tree.geometry.attributes.position;
+      position.addUpdateRange(0,limit);
+      position.needsUpdate=true;
+      treeWasSpread=state.amount>0;
     }
-    tree.geometry.attributes.position.needsUpdate=true;
     const s=snowfall.positions,o=snowfall.locations;
     for(let i=0;i<s.length;i+=3){
       s[i]=o[i]+Math.sin(i+elapsed*.48)*1.15;
@@ -258,5 +274,5 @@ export function createGarden(canvas,compact) {
   }
   const render=()=>renderer.render(scene,camera);
   resize();
-  return {album,camera,renderer,ready,resize,update,render,zoomBy(delta){zoom=T.MathUtils.clamp(zoom*Math.exp(-delta*.001),.72,1.4);}};
+  return {album,camera,renderer,ready,resize,update,render,setParticleCount,zoomBy(delta){zoom=T.MathUtils.clamp(zoom*Math.exp(-delta*.001),.72,1.4);}};
 }

@@ -43,8 +43,9 @@ export function plantGarden(group, plantStems, {ground, clearing, compact}) {
 
   for(let tx=-5;tx<=5;tx++)for(let tz=-5;tz<=5;tz++){
     const stems=[];
-    const besideTree=Math.hypot(tx*9,tz*9)<32;
-    const clusters=besideTree?(compact?9:14):(compact?7:11);
+    const tileRadius=Math.hypot(tx*9,tz*9);
+    const central=Math.max(0,1-Math.max(0,tileRadius-minRadius)/38);
+    const clusters=Math.round((compact?5:8)+central*(compact?7:11));
     for(let j=0;j<clusters;j++){
       const cx=(tx+random()-.5)*9,cz=(tz+random()-.5)*9;
       const spread=1.35+random()*1.57;
@@ -62,12 +63,13 @@ export function plantGarden(group, plantStems, {ground, clearing, compact}) {
 
   // A few loose clusters soften the border of the snow without drawing an even ring.
   const border=[];
-  for(let i=0;i<20;i++){
-    const theta=(i+random()*.8)*Math.PI/10;
-    const radius=minRadius+.35+random()*1.8;
-    const count=3+Math.floor(random()*4);
+  const clusterCount=compact?29:46;
+  for(let i=0;i<clusterCount;i++){
+    const theta=(i+random()*.9)*Math.PI*2/clusterCount;
+    const radius=minRadius+.12+random()*3.15;
+    const count=(compact?4:5)+Math.floor(random()*4);
     for(let j=0;j<count;j++){
-      add(border,Math.sin(theta)*radius+(random()-.5)*2.1,Math.cos(theta)*radius+(random()-.5)*1.6,.51);
+      add(border,Math.sin(theta)*radius+(random()-.5)*2.45,Math.cos(theta)*radius+(random()-.5)*2.05,.44);
     }
   }
   plantStems(group,border);

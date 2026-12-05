@@ -1,6 +1,8 @@
-import {createGarden} from './scene.js?v=tree-particles';
+import {createGarden} from './scene.js?v=tree-preview';
 import {createAlbum} from './album.js';
 import {createCamera} from './camera.js';
+import {createSelfiePreview} from './selfie.js';
+import media from './sharing-media.js';
 import {classifyHand,handMagic,inspectionMotionMs,tau} from './roses/hand-magic.js';
 import {createSparkTrails} from './roses/spark-trails.js';
 
@@ -10,7 +12,7 @@ const compact=innerWidth<740||params.has('lite');
 const state=handMagic.state;
 const entry=$('entry'),controls=$('controls'),cameraBox=$('camera-box');
 const particleInput=$('tree-particles');
-const particleKey='little-prince-tree-particles';
+const particleKey='christmas-day-tree-particles';
 particleInput.value=readParticleCount();
 let garden;
 let noticeTimer;
@@ -22,7 +24,7 @@ if(garden) initialize();
 
 function readParticleCount() {
   try {
-    const saved=Number(localStorage.getItem(particleKey));
+    const saved=Number(localStorage.getItem(particleKey)??localStorage.getItem('little-prince-tree-particles'));
     if(Number.isInteger(saved)&&saved>=Number(particleInput.min)&&saved<=Number(particleInput.max)) return saved;
   } catch { /* Use the device preset if storage is unavailable. */ }
   return compact?9000:12000;
@@ -41,15 +43,11 @@ function initialize() {
   const cameraSparks=createSparkTrails(cameraCanvas,cameraCanvas.getContext('2d'),true,{quality:.66,convergeAtTip:true});
   const camera=createCamera($('video'),acceptPoints,()=>cameraError('手势引擎暂时不可用，可以继续用鼠标或触屏操作。'));
   const testMode=params.has('gesture-test');
+  const selfie=createSelfiePreview($('video'),$('selfie-video'),$('selfie-hat'),cameraBox,{compact,testMode});
   let arrived=false,start=null,progress=0,direction=1,anchor=null,pointer=null,lastFrame=0,cameraBusy=false;
-  let lock=null,lastPinch=0,modelsReady=false;
+  let lock=null,lastPinch=0;
   let demo=null;
 
-  garden.ready.then(()=>{modelsReady=true;}).catch(error=>{
-    modelsReady=true;
-    console.error(error);
-    showNotice('部分玫瑰模型未加载，请检查上传时是否保留了 roses 文件夹。',true);
-  });
   const photoDialog=$('preferences');
   album.load().then(syncPhotoButton).catch(error=>console.warn('Local album unavailable',error));
 
@@ -65,6 +63,7 @@ function initialize() {
     anchor=null;
   }
   function acceptPoints(points) {
+    if(testMode) cameraBox.dataset.handFrames=String(Number(cameraBox.dataset.handFrames||0)+1);
     if(demo) return;
     if(arrived) {
       if(photoDialog.open){handMagic.lost();return;}
@@ -131,8 +130,9 @@ function initialize() {
   $('mode').onclick=()=>{
     if(!canInteract())return;
     const expanded=state.target===1;
-    handMagic.manual(!expanded);
-    state.amount=expanded?1:0;
+    const amount=state.amount;
+    handMagic.manual(expanded);
+    state.amount=amount;
     state.settled=false;
   };
   $('garden').onpointerdown=event=>{
@@ -156,6 +156,18 @@ function initialize() {
 
   function syncPhotoButton(){ $('clear-photos').hidden=!album.isCustom;}
   $('settings').onclick=()=>{if(canInteract())photoDialog.showModal();};
+  for(const [id, setter] of [['particle-color',garden.setParticleColor],['ornament-color',garden.setOrnamentColor]]) {
+    const input=$(id), key='christmas-day-'+id;
+    try {
+      const color=localStorage.getItem(key);
+      if(/^#[0-9a-f]{6}$/i.test(color||'')) input.value=color;
+    } catch {}
+    setter(input.value);
+    input.oninput=()=>{
+      setter(input.value);
+      try { localStorage.setItem(key,input.value); } catch {}
+    };
+  }
   const particleValue=$('particle-value');
   function updateParticleValue() {
     particleValue.value=particleInput.valueAsNumber.toLocaleString('en-US');
@@ -187,7 +199,7 @@ function initialize() {
     catch {showNotice('浏览器相册清空失败');}
   };
 
-  const audio=new Audio();
+  const audio=$('soundtrack');
   audio.loop=true;
   let audioURL,fadeFrame=0;
   audio.onplay=()=>{
@@ -220,6 +232,19 @@ function initialize() {
     else audio.pause();
   };
   $('volume').oninput=event=>{audio.volume=Number(event.currentTarget.value);};
+  if(media.music){
+    audio.src=new URL(media.music,import.meta.url).href;
+    $('music-controls').hidden=false;
+    function startMusic(){
+      if(audioURL||!audio.paused)return;
+      audio.play().then(()=>{
+        entry.removeEventListener('pointerup',startMusic);
+        entry.removeEventListener('click',startMusic);
+      }).catch(()=>{ /* The settings panel keeps a manual play button. */ });
+    }
+    entry.addEventListener('pointerup',startMusic);
+    entry.addEventListener('click',startMusic);
+  }
 
   handMagic.subscribeLock(locked=>{
     if(locked){
@@ -237,18 +262,31 @@ function initialize() {
     let target=new Date(now.getFullYear(),11,25);
     if(now>target)target=new Date(now.getFullYear()+1,11,25);
     const seconds=Math.floor((target-now)/1000);
-    $('countdown').textContent='距圣诞节 '+Math.floor(seconds/86400)+' 天 '+Math.floor(seconds/3600)%24+' 小时 '+Math.floor(seconds/60)%60+' 分';
+    const values=[Math.floor(seconds/86400),Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60];
+    for(const [i,id] of ['days','hours','minutes'].entries()){
+      const face=$(id), value=String(values[i]).padStart(2,'0');
+      if(face.textContent===value) continue;
+      if(face.textContent!=='--'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        face.animate([{transform:'rotateX(47deg)',opacity:.54},{transform:'rotateX(0deg)',opacity:1}],
+          {duration:310,easing:'ease-out'});
+      }
+      face.textContent=value;
+    }
   }
   updateCountdown();
   setInterval(updateCountdown,10000);
   addEventListener('resize',()=>{garden.resize();if(lock)garden.render();});
 
+  let sampleStart=0,sampleCount=0;
   function frame(now) {
     requestAnimationFrame(frame);
     const dt=Math.min(.06,(now-(lastFrame||now))/1000);
+    const frameTime=now-lastFrame;
     lastFrame=now;
+    selfie.update(now,frameTime);
     if(!cameraBox.hidden)cameraSparks(handMagic.cameraFeedback(now),dt);
     if(lock){
+      sampleStart=sampleCount=0;
       const t=Math.min(1,(now-lock.start)/inspectionMotionMs);
       lock.value=lock.from+(lock.to-lock.from)*t*t*(3-2*t);
       lock.card?.scale.setScalar(lock.scale*lock.value);
@@ -262,10 +300,6 @@ function initialize() {
     }
     if(!arrived&&start!==null){
       progress=Math.min(1,(now-start)/4000);
-      if(!modelsReady&&progress>.75){
-        progress=.75;
-        start=now-3000;
-      }
       entry.style.setProperty('--titles',String(Math.max(0,1-progress*2.7)));
       if(progress===1)arrive();
     }
@@ -278,13 +312,27 @@ function initialize() {
       handMagic.frame(dt,now);
       $('mode').textContent=state.target===1?'收拢圣诞树':'展开照片';
       $('album-nav').hidden=state.amount<.85;
-      album.update(state.amount,state.album,state.angle);
-      $('photo-label').textContent=album.label;
       drawSparks(state,dt);
     }
-    garden.update(dt,state,progress,direction);
+    garden.balanceCameraLoad(frameTime,!cameraBox.hidden);
+    garden.update(dt,state,progress,direction,!!pointer);
+    if(arrived){
+      album.update(state.amount,state.album,state.angle,dt);
+      $('photo-label').textContent=album.label;
+    }
     garden.render();
     if(testMode){
+      document.documentElement.dataset.albumCount=String(album.count);
+      document.documentElement.dataset.photoReady=String(album.focusedPhotoReady);
+      if(!sampleStart) sampleStart=now;
+      sampleCount++;
+      if(now-sampleStart>=2400){
+        document.documentElement.dataset.fps=String(Math.round(sampleCount*1000/(now-sampleStart)));
+        document.documentElement.dataset.treeFits=String(arrived&&garden.treeFits());
+        const cardY=album.focusViewportY();
+        if(cardY!==null) document.documentElement.dataset.photoViewportY=cardY.toFixed(3);
+        sampleStart=now;sampleCount=0;
+      }
       document.documentElement.dataset.points=String(garden.renderer.info.render.points);
       document.documentElement.dataset.amount=String(state.amount);
       document.documentElement.dataset.album=String(state.album);

@@ -44,3 +44,23 @@ dialog output{float:right}
 .entry-copy{opacity:var(--titles,1)}
 .test-panel{position:absolute;bottom:15px;left:10px;display:flex;flex-wrap:wrap;max-width:95vw;gap:4px;pointer-events:auto}
 .test-panel button{font-size:.78rem}
+
+@font-face{font-family:"Great Vibes";src:url("./fonts/GreatVibes-Regular.ttf") format("truetype");font-display:swap}
+.title h1{font-family:"Great Vibes","Snell Roundhand",cursive;font-weight:400;font-size:clamp(3.1rem,5.7vw,5.85rem);line-height:1.05;margin:0 0 .6rem;color:#ffe1a1;
+  text-shadow:0 0 .65rem #efad5659,0 2px 9px #070613;letter-spacing:.005em}
+#countdown{display:flex;gap:.4rem;font-family:Georgia,serif}
+.flip-card{position:relative;display:grid;justify-items:center;gap:.15rem;min-width:3rem;padding:.31rem .45rem .25rem;
+  border:1px solid #e4b77448;border-radius:.38rem;background:linear-gradient(#211b29c0,#18131ce3);perspective:6rem}
+.flip-card::after{content:"";pointer-events:none;position:absolute;inset:51% 0 auto;height:1px;background:#07061046}
+.flip-card b{font-size:1.15rem;color:#ffe3ac;font-variant-numeric:tabular-nums;line-height:1.1}
+.flip-card small{font-size:.49rem;letter-spacing:.085em;color:#dcc39c}
+.actions button{padding:.52rem .70rem;min-height:38px;border-color:#e1bd7c46;background:#1f172294;
+  font:650 .82rem/1.1 "Songti SC","Noto Serif SC",Georgia,serif;color:#f8dfb4}
+.actions button:hover,.actions button:focus-visible{background:#36262c;border-color:#f4cd898b}
+.theme-options{display:flex;gap:1.4rem}
+.theme-options input{height:1.8rem;padding:0;border:1px solid #c9996659;border-radius:.3rem;background:transparent}
+#selfie-video,#selfie-hat,#camera-sparks{pointer-events:none}
+@media(max-width:650px){
+  .actions{top:7.15rem}
+  .title h1{font-size:clamp(3rem,10vw,4rem)}
+}

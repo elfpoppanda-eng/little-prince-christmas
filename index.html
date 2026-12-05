@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="穿越覆雪玫瑰花海，在冬日星空下遇见我们的回忆树。">
-  <title>小王子的冬日花园</title>
-  <link rel="stylesheet" href="./garden.css">
+  <title>Christmas Day</title>
+  <link rel="stylesheet" href="./garden.css?v=christmas-day">
   <script type="importmap">{"imports":{"three":"./roses/three.js"}}</script>
 </head>
 <body>
@@ -21,9 +21,12 @@
   </div>
   <main id="controls" hidden>
     <header class="title">
-      <p>A WINTER GARDEN</p>
-      <h1>小王子的冬日花园</h1>
-      <time id="countdown"></time>
+      <h1>Christmas Day</h1>
+      <time id="countdown" aria-label="距离圣诞节">
+        <span class="flip-card"><b id="days">--</b><small>DAYS</small></span>
+        <span class="flip-card"><b id="hours">--</b><small>HOURS</small></span>
+        <span class="flip-card"><b id="minutes">--</b><small>MINUTES</small></span>
+      </time>
     </header>
     <nav class="actions" aria-label="花园控制">
       <button id="camera-toggle" type="button">开启手势</button>
@@ -40,13 +43,20 @@
   </main>
   <aside id="camera-box" aria-label="实时摄像头预览" hidden>
     <video id="video" playsinline muted></video>
+    <canvas id="selfie-video" hidden aria-hidden="true"></canvas>
+    <canvas id="selfie-hat" aria-hidden="true"></canvas>
     <canvas id="camera-sparks" aria-hidden="true"></canvas>
   </aside>
   <p id="notice" role="status" hidden></p>
+  <audio id="soundtrack" preload="none" hidden></audio>
   <dialog id="preferences">
     <form method="dialog"><button type="submit" class="close" aria-label="关闭设置">×</button></form>
     <h2>花园设置</h2>
-    <label>圣诞树粒子数量 <output id="particle-value" for="tree-particles"></output><input id="tree-particles" aria-label="圣诞树粒子数量" type="range" min="5000" max="13000" step="100"></label>
+    <label>圣诞树粒子数量 <output id="particle-value" for="tree-particles"></output><input id="tree-particles" aria-label="圣诞树粒子数量" type="range" min="5000" max="40000" step="100"></label>
+    <div class="theme-options">
+      <label>粒子颜色<input id="particle-color" type="color" value="#ffbd60"></label>
+      <label>圣诞球颜色<input id="ornament-color" type="color" value="#e1ac56"></label>
+    </div>
     <label>场景旋转 <output id="scene-value"></output><input id="scene-gain" type="range" min="0" max="720" step="10"></label>
     <label>相册旋转 <output id="album-value"></output><input id="album-gain" type="range" min="0" max="720" step="10"></label>
     <label>添加照片<input id="photos" type="file" accept="image/*" multiple></label>
@@ -59,6 +69,6 @@
     <p class="privacy">选中的照片和音乐只在当前设备使用。</p>
     <a href="./roses/scanned-models/credits.txt" target="_blank" rel="noopener">玫瑰模型署名</a>
   </dialog>
-  <script type="module" src="./garden.js?v=tree-particles"></script>
+  <script type="module" src="./garden.js?v=friends-preview"></script>
 </body>
 </html>

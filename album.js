@@ -1,10 +1,12 @@
 import * as T from 'three';
 import {focusedPhoto,photoAngle,tau} from './roses/hand-magic.js';
+import media from './sharing-media.js';
 
 const plane=new T.PlaneGeometry(1,1);
 const border=new T.MeshBasicMaterial({color:0xe3b985});
 const MAX_LIVE_TEXTURES=12;
 const demo=Array.from({length:8},(_,i)=>({title:['初冬','星光','红玫瑰','夜雪','冬日来信','暖灯','平安夜','我们的花园'][i],demo:i}));
+const openingPhotos=media.photos.length?media.photos:demo;
 
 function imageSurface(entry,bitmap) {
   const canvas=document.createElement('canvas');
@@ -71,8 +73,9 @@ async function prepare(file) {
 }
 
 export function createAlbum(group,camera) {
-  let cards=[],custom=[],front=0,previousFront=-1;
-  const cameraPosition=new T.Vector3();
+  let cards=[],custom=[],front=0,previousFront=-1,wasBrowsing=null,elapsed=0;
+  const cameraPosition=new T.Vector3(), cameraDirection=new T.Vector3(), projected=new T.Vector3();
+  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
   function setCards(entries) {
     for(const card of cards) {
       card.disposed=true;
@@ -95,7 +98,14 @@ export function createAlbum(group,camera) {
   async function texture(card) {
     let bitmap;
     try {
-      if(card.entry.blob) bitmap=await createImageBitmap(card.entry.blob);
+      let blob=card.entry.blob;
+      if(card.entry.file){
+        const response=await fetch(new URL(card.entry.file,import.meta.url));
+        if(!response.ok) throw new Error('相册照片加载失败');
+        blob=await response.blob();
+      }
+      if(card.disposed||!card.wanted) return;
+      if(blob) bitmap=await createImageBitmap(blob);
       if(card.disposed||!card.wanted) return;
       card.picture.material.map=imageSurface(card.entry,bitmap);
       card.picture.material.needsUpdate=true;
@@ -104,13 +114,18 @@ export function createAlbum(group,camera) {
       card.loading=false;
     }
   }
-  function update(amount,phase,treeAngle) {
+  function update(amount,phase,treeAngle,dt) {
+    elapsed+=dt;
+    const browsing=amount>.12;
+    const idleCount=Math.min(cards.length,MAX_LIVE_TEXTURES);
+    const drift=reduceMotion.matches?0:elapsed;
     front=focusedPhoto(cards.length,phase);
-    if(previousFront!==front) {
+    if(previousFront!==front||wasBrowsing!==browsing) {
+      wasBrowsing=browsing;
       previousFront=front;
       const visible=[...cards.keys()].sort((a,b)=>
         Math.abs(photoAngle(a,cards.length,phase))-Math.abs(photoAngle(b,cards.length,phase)));
-      const near=new Set(visible.slice(0,MAX_LIVE_TEXTURES));
+      const near=new Set((browsing?visible:[...cards.keys()]).slice(0,MAX_LIVE_TEXTURES));
       for(const [i,card] of cards.entries()) {
         card.wanted=near.has(i);
         const material=card.picture.material;
@@ -123,36 +138,53 @@ export function createAlbum(group,camera) {
       }
     }
     camera.getWorldPosition(cameraPosition);
+    camera.getWorldDirection(cameraDirection);
     const radius=Math.min(14,7.5+cards.length*.14);
     const transition=amount*amount*(3-2*amount);
     for(const [i,{node,picture}] of cards.entries()) {
       const offset=photoAngle(i,cards.length,phase);
       const z=(1+Math.cos(offset))*.5;
       const focus=Math.max(0,1-Math.abs(offset)/(tau/cards.length))**2;
-      node.visible=i<8||transition>.1;
-      const y=-1.9+(i%8)*1.04;
-      const branchRadius=4.25*(1-(y+3.8)/12.6);
-      const angle=i*2.4+treeAngle;
+      node.visible=i<idleCount||browsing;
+      if(!node.visible) continue;
+      const seed=(i*37%17)/17;
+      const y=.1+(i*7%13)*.98+Math.sin(drift*.78+i*1.97)*.23;
+      const distance=7.35+seed*2.1+Math.max(0,4-y)*.13;
+      const angle=i*tau/idleCount+seed*.42+treeAngle+drift*(1-transition)*.027;
+      const browseZ=(z*2-1)*radius;
+      const browseY=cameraPosition.y+(browseZ-cameraPosition.z)*cameraDirection.y/cameraDirection.z+
+        .62*Math.sin(offset)**2;
       node.position.set(
-        T.MathUtils.lerp(Math.sin(angle)*branchRadius,Math.sin(offset)*radius,transition),
-        T.MathUtils.lerp(y,2.65+.7*Math.sin(offset)**2,transition),
-        T.MathUtils.lerp(Math.cos(angle)*branchRadius,(z*2-1)*radius,transition),
+        T.MathUtils.lerp(Math.sin(angle)*distance,Math.sin(offset)*radius,transition),
+        T.MathUtils.lerp(y,browseY,transition),
+        T.MathUtils.lerp(Math.cos(angle)*distance,browseZ,transition),
       );
       node.lookAt(cameraPosition);
-      node.scale.setScalar(T.MathUtils.lerp(.62,.85+z*.45+focus*1.2,transition));
-      picture.material.color.setScalar(picture.material.map ? .36+.49*z+.15*focus:.23+.32*z);
+      node.rotateY((Math.sin(i*1.71+drift*.19)*.93)*(1-transition));
+      node.rotateX((seed-.5)*.42*(1-transition));
+      node.rotateZ((seed-.5)*.26*(1-transition));
+      node.scale.setScalar(T.MathUtils.lerp(.89+seed*.49,.85+z*.45+focus*1.2,transition));
+      const depth=(1+Math.cos(angle))*.5;
+      const idleLight=.58+depth*.31;
+      const activeLight=picture.material.map ? .36+.49*z+.15*focus:.23+.32*z;
+      picture.material.color.setScalar(T.MathUtils.lerp(idleLight,activeLight,transition));
     }
   }
-  setCards(demo);
+  setCards(openingPhotos);
   return {
     update,
     get count(){return cards.length;},
     get focus(){return cards[front]?.node;},
     get label(){return cards[front]?.entry.title||'';},
+    get focusedPhotoReady(){return !!cards[front]?.picture.material.map;},
     get isCustom(){return custom.length>0;},
+    focusViewportY(){
+      const node=cards[front]?.node;
+      return node?(1-node.getWorldPosition(projected).project(camera).y)*.5:null;
+    },
     async load() {
       custom=(await store('get'))||[];
-      setCards(custom.length?custom:demo);
+      if(custom.length) setCards(custom);
     },
     async add(files) {
       const entries=[];
@@ -169,7 +201,7 @@ export function createAlbum(group,camera) {
     async clear() {
       await store('put',[]);
       custom=[];
-      setCards(demo);
+      setCards(openingPhotos);
     }
   };
 }

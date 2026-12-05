@@ -1,6 +1,6 @@
 # Christmas Day
 
-独立的静态 Three.js 应用。网页入口是 `index.html`。场景、相册和界面使用可直接阅读的 JavaScript、HTML 与 CSS。发布包保留本项目此前制作的手势、仙女棒和玫瑰模块，以及署名清单中的三种玫瑰素材。
+独立的静态 Three.js 应用。网页入口是 `index.html`。场景、相册和界面使用可直接阅读的 JavaScript、HTML 与 CSS。发布包保留本项目此前制作的手势、仙女棒。
 
 ## 上传到 GitHub Pages
 
